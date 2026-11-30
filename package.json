@@ -55,7 +55,7 @@
     "electron-builder": "^26.15.3",
     "prettier": "3.9.10",
     "three": "^0.186.1",
-    "vite": "^8.3.4",
+    "vite": "^8.4.0",
     "vite-plugin-dts": "^5.1.2"
   },
   "overrides": {
