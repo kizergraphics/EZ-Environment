@@ -1,4 +1,4 @@
-import { Tree } from 'ez-environment';
+import { Tree, TreeOptions } from 'ez-environment';
 import { applyTreeTextures } from '../textures.js';
 import { disposeObject } from '../environment/assets.js';
 import { validateTreeProject } from './project-validation.js';
@@ -12,6 +12,8 @@ export function cleanTreeDefinition(tree) {
 
 export function prepareTreeProject(input,currentTree) {
   const defaults=cleanTreeDefinition(currentTree);
+  defaults.crown=new TreeOptions().crown;
+  defaults.species='';
   delete defaults.triangleTargets;
   delete defaults.targetHeight;
   const definition=validateTreeProject(input,defaults),triangleTargets=validateTriangleTargets(input.triangleTargets),prepared=new Tree();

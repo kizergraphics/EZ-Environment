@@ -18,6 +18,7 @@ try{
   for(const [mode,expected]of [['plant',10],['rock',12]]){
     await page.locator(`[data-mode="${mode}"]`).click();
     assert.equal(await page.locator('#studio-panel select[aria-label="Preset"] option').count(),expected+1);
+    if(mode==='plant')assert.ok(await page.locator('select[aria-label="Plant library"] option').count()>396);
     assert.deepEqual(await page.locator('#studio-panel select[aria-label="Preset"] optgroup').evaluateAll(groups => groups.map(group => group.label)), ['Meadow']);
     const ids=inventory.filter(p=>mode==='plant'?['plants','grass','flowers'].includes(p.layer):['rocks','boulders','pebbles'].includes(p.layer));
     for(const {id}of ids){

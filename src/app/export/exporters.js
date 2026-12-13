@@ -262,6 +262,7 @@ function chunkData(key, chunk, registry) {
         instances: chunk.layers[name].records.map((record) => ({
           asset: exportedAsset(record, registry).id,
           ...placementTransform(record),
+          ...(record.placementId ? { placementId: record.placementId, strokeId: record.strokeId } : {}),
           tint: record.tint ?? 1,
           variationSeed: record.variationSeed ?? 0,
         })),
@@ -947,6 +948,7 @@ export async function exportScenePack(environment, treesArray, options = {}) {
       },
     ]),
   );
+  const manualTrees=environment.manualGarden?.appendExport(registry,chunks,hashData)??0;
   const generated = new Set();
   const chunkSize = environment.options.chunkSize ?? 48;
   try {
@@ -1009,7 +1011,7 @@ export async function exportScenePack(environment, treesArray, options = {}) {
       },
       options: {
         ...cloneData(environment.options),
-        forest: { seed: 18427, count: treesArray.length },
+        forest: { seed: 18427, count: treesArray.length + manualTrees },
       },
       loading: environment.loading,
       ground: environment.ground,

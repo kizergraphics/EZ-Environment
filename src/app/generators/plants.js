@@ -1,3 +1,4 @@
+import {botanicalForm} from './botanical-forms.js';
 import * as THREE from 'three';
 import { EXTRA_PLANT_FORMS, EXTRA_PLANT_DEFAULTS, buildPlantForm } from './plant-forms.js';
 import { GRASS_CARD_LAYOUTS, GRASS_CARD_ATLASES, generateGrassCards, validateGrassCardEdits } from './grass-cards.js';
@@ -68,7 +69,7 @@ export function createPlantDefinition(archetype = 'shrub', overrides = {}) {
   if (!PLANT_BARK_TYPES.includes(d.barkType)) throw new TypeError(`Unknown plant barkType: ${d.barkType}`);
   const result = {
     version: 1, seed: numeric(d.seed, 'seed', -2147483648, 4294967295, true) >>> 0, archetype,
-    height: numeric(d.height, 'height', .05, 8), width: numeric(d.width, 'width', .05, 8),
+    height: numeric(d.height, 'height', .05, d.botanicalKind==='bamboo'?32:8), width: numeric(d.width, 'width', .05, 8),
     density: numeric(d.density, 'density', .1, 2.5), branches: numeric(d.branches, 'branches', 1, 20, true),
     stemCount: numeric(d.stemCount, 'stemCount', 1, 16, true), leafSize: numeric(d.leafSize, 'leafSize', .015, .7),
     curvature: numeric(d.curvature, 'curvature', 0, 2), asymmetry: numeric(d.asymmetry, 'asymmetry', 0, 1),
@@ -98,6 +99,12 @@ export function createPlantDefinition(archetype = 'shrub', overrides = {}) {
   }
   if(archetype==='cactus')result.armCount=numeric(d.armCount,'armCount',0,6,true);
   if(d.leafShape!==undefined&&!['lance','clover'].includes(d.leafShape))throw new TypeError('Unknown plant leafShape.');
+  for(const key of ['species','botanicalKind','habit']){
+    if(Object.hasOwn(overrides,key)&&(typeof d[key]!=='string'||d[key].length>120))throw new TypeError('Invalid plant '+key);
+  }
+  for(const key of ['spire','floating']){
+    if(Object.hasOwn(overrides,key)&&typeof d[key]!=='boolean')throw new TypeError('Invalid plant '+key);
+  }
   // Preserve extension metadata through JSON round trips without making it executable.
   for (const key of Object.keys(overrides).sort()) {
     if (!(key in result) && key !== 'triangleTargets' && key !== 'leafShape' && key !== '__proto__' && key !== 'constructor' && key !== 'prototype') {
@@ -193,13 +200,14 @@ function botanicalModel(d) {
     const offset = random() * TAU;
     for (let i = 0; i < petals; i++) {
       const a = offset + i / petals * TAU;
-      const direction = axis.clone().multiplyScalar(Math.cos(a)).addScaledVector(other, Math.sin(a)).addScaledVector(normal, -.12).normalize();
+      const direction = axis.clone().multiplyScalar(Math.cos(a)).addScaledVector(other, Math.sin(a)).addScaledVector(normal, d.habit==='cup'?.67:-.12).normalize();
       model.petals.push({ position: position.clone().addScaledVector(direction, size * .17), direction,
-        length: size * range(.83, 1.07), width: size * .30, twist: 0, fold: .16, tint: range(.91, 1.07), normal });
+        length: size * range(.83, 1.07), width: size * (d.habit==='cup'?.95:.30), twist: 0, fold: .16, tint: range(.91, 1.07), normal });
     }
     model.centers.push({ position: position.clone().addScaledVector(normal, size * .07), radius: size * .23, normal });
   };
 
+  if(botanicalForm(d,{range,addStem,addLeaf,radial,flower,model}))return model;
   if(buildPlantForm(d,{range,addStem,addLeaf,radial,curvedPath,flower,model}))return model;
   if (['shrub', 'bush', 'sapling'].includes(d.archetype)) {
     const sapling = d.archetype === 'sapling';
@@ -207,7 +215,7 @@ function botanicalModel(d) {
     for (let stem = 0; stem < count; stem++) {
       const a = stem * GOLDEN_ANGLE + range(-.25, .25);
       const start = radial(a, sapling ? .01 * stem : range(.025, .13));
-      const spread = sapling ? .035 : range(.15, .36);
+      const spread = sapling ? .035 : d.habit==='columnar'?.09:d.habit==='prostrate'?.54:range(.15,.36);
       const end = radial(a, spread, sapling ? range(.9, 1.0) : range(.66, .91));
       end.x += d.asymmetry * .13;
       const main = addStem(curvedPath(start, end, radial(a + .5, d.curvature * .08)), sapling ? .021 : .013, 0);
@@ -216,7 +224,7 @@ function botanicalModel(d) {
         const t = .22 + b / Math.max(1, branchCount - 1) * .7;
         const origin = samplePath(main, t);
         const theta = a + b * GOLDEN_ANGLE + range(-.3, .3);
-        const crown = Math.sin(t * Math.PI) ** .65;
+        const crown = d.habit==='vase'?t:d.habit==='columnar'?.42:d.habit==='prostrate'?1-t*.65:Math.sin(t * Math.PI) ** .65;
         const outward = (sapling ? .32 : .38) * crown * range(.7, 1.15);
         const target = origin.clone().add(radial(theta, outward, range(.1, .22)));
         const branch = addStem(curvedPath(origin, target, V(0, d.curvature * .075, 0)), .0048 * (1.18 - .5 * t), 1);
@@ -307,7 +315,9 @@ function botanicalModel(d) {
           if (d.flowering) flower(target, .027, radial(angle, .1), 5);
         }
       }
-      if (isFlower || d.flowering) flower(end, isFlower ? .075 + d.leafSize * .35 : .035, radial(a, range(.05, .4)));
+      if(isFlower&&d.spire){
+        for(let j=0;j<12;j++)flower(samplePath(main,.58+j*.037),.046-j*.002,radial(a+j*GOLDEN_ANGLE,.85),5);
+      } else if (isFlower || d.flowering) flower(end, isFlower ? .075 + d.leafSize * .35 : .035, radial(a, range(.05, .4)));
       else addLeaf(end, radial(a, .3, 1), d.leafSize * .6, d.leafSize * .19);
     }
   }

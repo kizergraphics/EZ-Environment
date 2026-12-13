@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {addBotanicalStructure, crownReach} from './botanical-structure.js';
 import RNG from './rng';
 import { Branch } from './branch';
 import { Billboard, TreeType } from './enums';
@@ -270,6 +271,7 @@ export class Tree extends THREE.Group {
       const branch = this.branchQueue.shift();
       this.#growBranch(branch);
     }
+    if(this.options.crown?.enabled) addBotanicalStructure(this);
   }
 
   /**
@@ -345,6 +347,10 @@ export class Tree extends THREE.Group {
       } else if (this.options.type === TreeType.Evergreen) {
         // Evergreens do not have a terminal branch so they have a taper of 1
         sectionRadius *= 1 - (i / branch.sectionCount);
+      }
+
+      if(branch.level===0 && this.options.crown?.enabled){
+        sectionRadius *= 1 + this.options.crown.swelling * Math.sin(Math.PI*i/branch.sectionCount);
       }
 
       // Use this information later on when generating child branches
@@ -521,7 +527,8 @@ export class Tree extends THREE.Group {
       const radialAngle = 2.0 * Math.PI * (radialOffset + (angleSlots[i] + radialJitter) / count);
       const q1 = new THREE.Quaternion().setFromAxisAngle(
         new THREE.Vector3(1, 0, 0),
-        this.options.branch.angle[level] / (180 / Math.PI),
+        (this.options.branch.angle[level] + (level===1 && this.options.crown?.enabled
+          ? this.options.crown.arch * 90 * (1-childBranchStart) : 0)) / (180 / Math.PI),
       );
       const q2 = new THREE.Quaternion().setFromAxisAngle(
         new THREE.Vector3(0, 1, 0),
@@ -535,7 +542,9 @@ export class Tree extends THREE.Group {
 
       let childBranchLength =
         this.options.branch.length[level] *
-        (this.options.type === TreeType.Evergreen
+        (level===1 && this.options.crown?.enabled
+          ? crownReach(this.options.crown,(childBranchStart-startMin)/Math.max(.001,1-startMin))
+          : this.options.type === TreeType.Evergreen
           ? 1.0 - childBranchStart
           : 1.0);
 
@@ -664,7 +673,7 @@ export class Tree extends THREE.Group {
     // Width and length of the leaf quad
     const leafSize = leaf.size * scale;
 
-    const W = leafSize;
+    const W = leafSize * (leaf.aspect ?? 1);
     const L = leafSize;
 
     const createLeaf = (rotation) => {

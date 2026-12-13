@@ -3,6 +3,8 @@ import { Billboard, TreeType } from './enums';
 export default class TreeOptions {
   constructor() {
     this.seed = 0;
+    this.species = '';
+    this.crown = { enabled:false, depth:1, w0:1,w1:1,w2:1,w3:1,w4:1, arch:0, roots:0, fronds:0, droop:.58, swelling:0 };
     this.type = TreeType.Deciduous;
 
     // Bark parameters

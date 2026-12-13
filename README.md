@@ -27,12 +27,13 @@ Create game-ready natural assets without leaving your desktop. EZ Environment is
 
 ## What you can make
 
-- **Procedural trees** — start from ash, aspen, oak, pine, bush, and trellis presets, then shape the trunk, branches, leaves, bark, wind, and level of detail.
+- **[Vegetation library](docs/VEGETATION.md)** — search 514 tree and 420 plant choices. Place one item or paint a group, then tune whole-tree triangle limits at three LODs.
+- **Procedural trees** — shape the trunk, branches, crown profile, exposed roots, fronds, leaves, bark, wind and level of detail.
 - **Plants and ground cover** — author shrubs, saplings, ferns, weeds, flowers, grasses, cacti, succulents, cushions, young conifers, and deadwood with 10 starting presets in the Meadow catalog.
 - **Rocks and formations** — create pebbles, fieldstones, boulders, slabs, clusters, and connected outcrops from 12 starting presets with editable silhouettes and surface treatments.
 - **Meadow environments** — compose seeded grassland scenes with deterministic terrain, vegetation, stones, lighting, fog, wind, and density controls.
 
-Everything is seed-driven, so a useful result can be reproduced, adjusted, saved as a project, or regenerated as a variation.
+Save a project to keep generated settings and manual placements. Changing the world seed retains manually placed vegetation at the same map coordinates.
 
 ## Highlights
 

@@ -20,6 +20,13 @@ export function validateTreeProject(input, defaults) {
   merge(input,result);
   delete result.bark.maps;delete result.leaves.map;delete result.leaves.normalMap;delete result.leaves.roughnessMap;delete result.trellis.maps;
   function range(value,name,min,max,integer=false){if(!Number.isFinite(value)||value<min||value>max||(integer&&!Number.isInteger(value)))throw new Error(`${name} must be between ${min} and ${max}${integer?' (integer)':''}.`);}
+  if(result.crown){
+    const c=result.crown;
+    for(const key of ['w0','w1','w2','w3','w4']) range(c[key],'Crown width',.01,2);
+    range(c.depth,'Crown depth',.1,1.5);
+    range(c.roots,'Prop roots',0,20,true); range(c.fronds,'Frond type',0,2,true);
+    range(c.arch,'Branch arch',-1,1); range(c.droop,'Frond droop',0,1.5); range(c.swelling,'Trunk bulge',0,2);
+  }
   range(result.seed,'Tree seed',0,4294967295,true);
   range(result.branch.levels,'Tree branch levels',0,3,true);
   for(let i=0;i<4;i++){

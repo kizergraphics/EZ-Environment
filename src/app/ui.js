@@ -1,3 +1,5 @@
+import {speciesPicker} from './studio/species-picker.js';
+import {treeRecipe} from './generators/botany.js';
 import * as THREE from 'three';
 import { exportGLB, downloadBlob } from './export/exporters.js';
 import { createExportSnapshot } from './export/snapshot.js';
@@ -684,7 +686,25 @@ export function setupUI(tree, environment, renderer, scene, camera, orbitControl
       window.__EZ_ENVIRONMENT__?.studio.fit();
     }
   );
+  const customOption=new Option('Custom / library','');
+  customOption.disabled=true;
+  presetSelect.element.querySelector('select').add(customOption);
   presetsSection.add(presetSelect);
+  const library = speciesPicker('tree', row => {
+    if(row.native){
+      presetSelect.setValue(row.native);
+      presetSelect.element.querySelector('select').dispatchEvent(new Event('change'));
+      return;
+    }
+    onChange(treeRecipe(row));
+    refreshAllControls();
+    window.__EZ_ENVIRONMENT__?.studio.fit();
+  }, tree.options.species || initialPreset);
+  presetsSection.add(library);
+  presetsSection.add(createButton('Place in environment','plus',()=> {
+    const studio=window.__EZ_ENVIRONMENT__?.studio;
+    studio?.startPlacing('tree').catch(e=>studio.status(e.message,true));
+  }));
   controls.push({ control: presetSelect, update: () => {} });
 
   const seedSlider = createSlider('Seed', tree.options.seed, 0, 65536, 1, (val) => {
@@ -743,6 +763,34 @@ export function setupUI(tree, environment, renderer, scene, camera, orbitControl
   }, setPreviewLevel, error => window.__EZ_ENVIRONMENT__?.studio.status(error, true));
   lodSection.add(triangleControls.element);
   parametersTab.appendChild(lodSection.element);
+
+  const crownSection=createSection('Crown, roots & fronds','share',false);
+  const crownEnabled=createToggle('Use profile',tree.options.crown.enabled,value=>{
+    tree.options.crown.enabled=value;
+    onChange();
+  });
+  crownSection.add(crownEnabled);
+  controls.push({update:()=>crownEnabled.setValue(tree.options.crown.enabled)});
+  for(const [key,label,min,max,step] of [
+    ...[0,1,2,3,4].map(i=>['w'+i,'Width at '+i*25+'%',.01,2,.01]),
+    ['depth','Crown depth',.1,1.5,.01],
+    ['arch','Branch arch',-1,1,.01],['swelling','Trunk bulge',0,2,.01],
+    ['roots','Prop roots',0,20,1],['droop','Frond droop',0,1.5,.01],
+  ]){
+    const input=createSlider(label,tree.options.crown[key],min,max,step,value=>{
+      Object.assign(tree.options.crown,{enabled:true,[key]:value});
+      crownEnabled.setValue(true);onChange();
+    });
+    crownSection.add(input);
+    controls.push({update:()=>input.setValue(tree.options.crown[key])});
+  }
+  const frondStyle=createSelect('Fronds',{None:'0',Feather:'1',Fan:'2'},String(tree.options.crown.fronds),v=>{
+    Object.assign(tree.options.crown,{enabled:true,fronds:Number(v)});
+    crownEnabled.setValue(true);onChange();
+  });
+  crownSection.add(frondStyle);
+  controls.push({update:()=>frondStyle.setValue(String(tree.options.crown.fronds))});
+  parametersTab.appendChild(crownSection.element);
 
   // ----- Bark Section -----
   const barkSection = createSection('Bark', 'cube', false);
@@ -1403,6 +1451,8 @@ export function setupUI(tree, environment, renderer, scene, camera, orbitControl
 
   // Refresh all controls to match current tree options
   function refreshAllControls() {
+    if(tree.options.species)presetSelect.setValue('');
+    library.setCurrent(tree.options.species || presetSelect.element.querySelector('select').value);
     controls.forEach(({ update }) => update());
     triangleControls.setTargets(tree.triangleTargets);
     updateInfoDisplays();

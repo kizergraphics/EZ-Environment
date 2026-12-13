@@ -1,5 +1,9 @@
+import {speciesPicker} from './species-picker.js';
+import {plantRecipe} from '../generators/botany.js';
+import {ManualGarden} from './manual-garden.js';
+import {validateGarden} from './placement-data.js';
 import * as THREE from 'three';
-import { PLANT_ARCHETYPES, LEAF_DESIGNS, PLANT_BARK_TYPES, GRASS_CARD_LAYOUTS, createPlantDefinition } from '../generators/plants.js';
+import { PLANT_PRESETS, PLANT_ARCHETYPES, LEAF_DESIGNS, PLANT_BARK_TYPES, GRASS_CARD_LAYOUTS, createPlantDefinition } from '../generators/plants.js';
 import { leafTextureInfo, leafTexturesForDesign, legacyLeafTexture } from '../generators/leaf-textures.js';
 import { ROCK_ARCHETYPES, ROCK_SHAPE_PROFILES, createRockDefinition } from '../generators/rocks.js';
 import { MEADOW_ASSET_PRESETS, RETIRED_SPECIES, assetLayer, layerSpecies } from '../generators/catalog.js';
@@ -70,6 +74,7 @@ export class Studio {
     this.brushOutline=new THREE.LineLoop(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(new Float32Array(96*3),3)),new THREE.LineBasicMaterial({color:0xe4f4ab,depthTest:false,transparent:true,opacity:.95}));this.brushOutline.userData.editorOnly=true;this.brushOutline.frustumCulled=false;this.brushOutline.renderOrder=1000;this.brushOutline.visible=false;this.scene.add(this.brushOutline);
     this._paintHandler=event=>this.paintAt(event);this.renderer.domElement.addEventListener('pointerdown',this._paintHandler);
     this._brushMoveHandler=event=>this.previewBrush(event);this._brushLeaveHandler=()=>this.brushOutline.visible=false;this.renderer.domElement.addEventListener('pointermove',this._brushMoveHandler);this.renderer.domElement.addEventListener('pointerleave',this._brushLeaveHandler);
+    this.garden=new ManualGarden(this);
     this.setupViewport();
     this._keyHandler=e=>{
       if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)||document.activeElement?.isContentEditable)return;
@@ -176,6 +181,7 @@ export class Studio {
   }
   async setMode(mode,{rememberCamera=true}={}){
     if(!['tree','plant','rock','environment'].includes(mode))throw new Error('Unknown editor mode.');
+    if(mode!=='environment')this.garden.reset();
     const previousMode=this.mode,transition=this._modeTransition=(this._modeTransition||0)+1;
     const previousCamera=this.cameraState();
     if(rememberCamera)this.cameras.modes[previousMode]=previousCamera;
@@ -222,18 +228,25 @@ export class Studio {
     if(this.assetMode!==this.mode)return;
     this.triangleControls?.showCounts(this.asset?.lods.map(triangleCount),this.lod);
   }
-  snapshot(mode=this.mode){return mode==='environment'?{mode,options:structuredClone(this.environment.options)}:{mode,definition:structuredClone(this.definitions[mode])};}
+  snapshot(mode=this.mode){return mode==='environment'?{mode,manual:this.garden.state,options:structuredClone(this.environment.options)}:{mode,definition:structuredClone(this.definitions[mode])};}
   remember(snapshot=this.snapshot()){this.history.push(snapshot);if(this.history.length>60)this.history.shift();this.future=[];this.updateViewportToolbar();}
   change(key,value){this.changeMany({[key]:value});}
   changeMany(values){this.remember();Object.assign(this.definitions[this.mode],values);if(this.mode==='rock'&&Object.hasOwn(values,'shapeProfile'))this.definitions.rock.version=2;const preset=this.panel.querySelector('select[aria-label="Preset"]');if(preset)preset.value='';clearTimeout(this.debounce);this.debounce=setTimeout(()=>this.generate().catch(e=>this.status(e.message,true)),100);}
   async restoreSnapshot(snapshot){
-    if(snapshot.mode==='environment'){await this.environment.setOptions(snapshot.options);this.syncPreview();this.syncSceneAppearance?.();}
+    if(snapshot.mode==='environment'){
+      const tx=snapshot.manual&&snapshot.manual!==this.garden.state?await this.garden.prepare(snapshot.manual):null;
+      try{
+        if(JSON.stringify(snapshot.options)!==JSON.stringify(this.environment.options))await this.environment.setOptions(snapshot.options);
+        tx?.commit();
+      }catch(error){tx?.cancel();throw error;}
+      this.syncPreview();this.syncSceneAppearance?.();
+    }
     else this.definitions[snapshot.mode]=structuredClone(snapshot.definition);
     if(this.mode!==snapshot.mode)await this.setMode(snapshot.mode);else if(snapshot.mode!=='environment')await this.generate();
     this.renderPanel();this.updateViewportToolbar();this.persist();
   }
   async travelHistory(from,to){
-    if(this.historyBusy||!from.length)return;this.historyBusy=true;clearTimeout(this.debounce);const previous=from.at(-1),current=this.snapshot(previous.mode);
+    if(this.historyBusy||this.garden.busy||this.exportController||this._loadingProject||!from.length)return;this.historyBusy=true;clearTimeout(this.debounce);const previous=from.at(-1),current=this.snapshot(previous.mode);
     try{await this.restoreSnapshot(previous);from.pop();to.push(current);this.updateViewportToolbar();}finally{this.historyBusy=false;}
   }
   async undo(){return this.travelHistory(this.history,this.future);}
@@ -250,6 +263,12 @@ export class Studio {
     const p=section('Starting point');body.append(p.element);
     const selected=presets.find(p=>JSON.stringify(p.definition)===JSON.stringify(d))?.id||'';
     p.body.append(select('Preset',[['','Custom'],...presets.map(p => [p.id, p.name, 'Meadow'])],selected,async id=>{if(!id)return;this.remember();this.definitions[mode]=this.grassEditor.withSavedLayouts(structuredClone(presets.find(p=>p.id===id).definition));this.renderPanel();await this.generate(true);}));
+    if(mode==='plant'){
+      p.body.append(speciesPicker('plant',async row=>{
+        const next=this.grassEditor.withSavedLayouts(plantRecipe(row));
+        this.remember();this.definitions.plant=next;this.renderPanel();await this.generate(true);
+      },d.species||selected||PLANT_PRESETS.find(item=>JSON.stringify(item.definition)===JSON.stringify(d))?.id||'').element,action('Place in environment',()=>this.startPlacing('plant')));
+    }
     p.body.append(select('Form',types.map(t=>[t,title(t)]),d.archetype,async type=>{
       const overrides=type==='grass'?{cardLayout:GRASS_TWELVE_LAYOUT}:{};
       this.definitions[mode]=this.grassEditor.withSavedLayouts((mode==='plant'?createPlantDefinition:createRockDefinition)(type,overrides));
@@ -259,7 +278,7 @@ export class Studio {
     p.body.append(action('New variation',async()=>{this.definitions[mode].seed=crypto.getRandomValues(new Uint32Array(1))[0];this.renderPanel();await this.generate();}));
     const form=section('Shape & structure');body.append(form.element);
     const add=(key,label,min,max,step)=>form.body.append(field(label,d[key],min,max,step,v=>this.change(key,v)));
-    add('height','Height · m',.05,mode==='plant'?8:50,.05);add('width','Width · m',.05,mode==='plant'?8:50,.05);
+    add('height','Height · m',.05,mode==='plant'?(d.botanicalKind==='bamboo'?32:8):50,.05);add('width','Width · m',.05,mode==='plant'?8:50,.05);
     if(mode==='plant'){
       if(['grass','coniferSapling','cactus','succulent','cushion','deadwood'].includes(d.archetype)){
         if(d.archetype==='cactus')add('armCount','Arms',0,6,1);
@@ -370,17 +389,24 @@ export class Studio {
     return this.asset;
   }
   async runAssetExport(write){
+    if(this.garden.busy||this._loadingProject||this.historyBusy)throw new Error('Finish the current edit first.');
     if(this.exportController)throw new Error('An export is already in progress.');
     const controller=new AbortController();
     this.exportController=controller;
     try{await write({maxTextureSize:this.exportOptions.maxTextureSize,signal:controller.signal});}
     finally{this.exportController=null;}
   }
+  async startPlacing(kind){
+    this.lastAuthoredMode=null;
+    await this.setMode('environment');
+    this.garden.kind=kind;this.garden.activate('single');this.fit();this.persist();
+  }
   renderEnvironment(body){
     this.layerStats=new Map();
     if(this.lastAuthoredMode){const preview=section('Your latest asset');body.append(preview.element);preview.body.append(el('p','studio-description',`Previewing your ${this.lastAuthoredMode} in the selected environment.`),action('Frame latest asset',()=>this.fit(true)),action(`Edit ${this.lastAuthoredMode}`,()=>this.setMode(this.lastAuthoredMode)));}
     const o = this.environment.options, meadow = section(MEADOW.name);
     body.append(meadow.element);
+    this.garden.render(body,{el,section,field,action,select});
     const summary = el('div', 'meadow-preset');
     this.presetState = el('span', 'preset-state', o.composition === 'legacy' ? 'Legacy scene' : o.modified ? 'Modified' : 'Preset');
     summary.append(this.presetState, action('Reset preset', () => this.resetMeadowPreset()));
@@ -427,7 +453,7 @@ export class Studio {
     }
     const paint=section('Paint density & exclusions',false);vegetation.body.append(paint.element);
     paint.body.append(el('p','studio-description','Enable the brush, then Shift-click the terrain. The outline previews its radius.'));
-    paint.body.append(field('Brush enabled',this.brush.enabled,0,0,0,v=>{this.brush.enabled=v;this.updateViewportToolbar();},'checkbox'));
+    paint.body.append(field('Brush enabled',this.brush.enabled,0,0,0,v=>{this.brush.enabled=v;if(v){this.garden.reset();this.renderPanel();}this.updateViewportToolbar();},'checkbox'));
     paint.body.append(select('Paint layer',LAYERS.map(l=>[l,title(l)]),this.brush.layer,v=>this.brush.layer=v));
     paint.body.append(select('Operation',[['-1','Erase density'],['1','Add density'],['path','Exclude every layer']],String(this.brush.strength),v=>this.brush.strength=v==='path'?'path':Number(v)));
     paint.body.append(field('Brush radius · m',this.brush.radius,.5,30,.5,v=>this.brush.radius=v));
@@ -451,7 +477,7 @@ export class Studio {
     output.body.append(el('p','','Includes textured models, LODs, reusable texture files and a material catalog for Unity.'));
     output.body.append(action('Export environment pack',()=>this.runAssetExport(async options=>{
       this.status('Exporting trees, assets, and placement records…');
-      await exportScenePack(this.environment,this.tree.visible ? [this.tree] : [],{...this.exportOptions,...options,treeColliders:true});
+      await exportScenePack(this.environment,this.tree.visible&&(!this.garden.state.points.length||this.environment.options.includeAuthoredTree) ? [this.tree] : [],{...this.exportOptions,...options,treeColliders:true});
       this.status('Environment pack exported.');
     }),'studio-button primary'));
     output.body.append(action('Cancel export',()=>this.exportController?.abort()));
@@ -461,6 +487,7 @@ export class Studio {
   }
   refreshEnvironmentStats(){for(const [layer,node]of this.layerStats||[]){const count=this.environment.placement?.count[layer]||0,cap=QUALITY[this.environment.options.quality][layer];node.textContent=`${count.toLocaleString()} accepted · near-preview cap ${cap.toLocaleString()}`;}}
   async envChange(patch,{modified=true,record=true}={}){
+    if(this.garden.busy||this._loadingProject||this.historyBusy)throw new Error('Finish the current edit first.');
     const before=this.snapshot('environment'),edit=this._environmentEdit=(this._environmentEdit||0)+1;
     try{await this.environment.setOptions({...patch,...(modified?{modified:true}:{})});}catch(error){this.updateViewportToolbar();throw error;}
     if(edit!==this._environmentEdit)return;
@@ -507,11 +534,13 @@ export class Studio {
     }catch(e){this.status(e.message,true);}
   }
   previewBrush(event){
-    if(this.mode!=='environment'||!this.brush.enabled||this.cleanView){this.brushOutline.visible=false;return;}
+    const scatter=this.garden.tool==='scatter';
+    if(this.mode!=='environment'||(!this.brush.enabled&&!scatter)||this.cleanView){this.brushOutline.visible=false;return;}
     const box=this.renderer.domElement.getBoundingClientRect();this.pointer.set((event.clientX-box.left)/box.width*2-1,-(event.clientY-box.top)/box.height*2+1);this.raycaster.setFromCamera(this.pointer,this.camera);
     const hit=this.raycaster.intersectObject(this.environment.ground)[0];this.brushOutline.visible=!!hit;if(!hit)return;
+    const radius=scatter?this.garden.radius:this.brush.radius;
     const position=this.brushOutline.geometry.attributes.position;
-    for(let i=0;i<96;i++){const a=i/96*Math.PI*2,x=hit.point.x+Math.cos(a)*this.brush.radius,z=hit.point.z+Math.sin(a)*this.brush.radius;position.setXYZ(i,x,terrainHeight(x,z,this.environment.options)+.08,z);}
+    for(let i=0;i<96;i++){const a=i/96*Math.PI*2,x=hit.point.x+Math.cos(a)*radius,z=hit.point.z+Math.sin(a)*radius;position.setXYZ(i,x,terrainHeight(x,z,this.environment.options)+.08,z);}
     position.needsUpdate=true;this.brushOutline.material.color.set(this.brush.strength==='path'?0xf2bc8f:this.brush.strength>0?0xc4e997:0xffd397);
   }
   fit(latest=false){
@@ -520,9 +549,9 @@ export class Studio {
     else{const object=(this.mode==='environment'?this.lastAuthoredMode:this.mode)==='tree'?this.tree:this.viewportGroup.children[0];if(!object)return;object.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(object);center=b.getCenter(new THREE.Vector3());size=Math.max(.15,b.getSize(new THREE.Vector3()).length());}
     this.controls.target.copy(center);this.camera.position.copy(center).add(new THREE.Vector3(size*.85,size*.5,size*.9));this.camera.near=Math.max(.01,size/1000);this.camera.far=Math.max(2000,size*20);this.camera.zoom=1;this.camera.updateProjectionMatrix();this.controls.update();
   }
-  project(){this.cameras.modes[this.mode]=this.cameraState();return{format:'ez-environment-project',version:2,mode:this.mode,lastAuthoredMode:this.lastAuthoredMode,plant:structuredClone(this.definitions.plant),rock:structuredClone(this.definitions.rock),grassLayouts:structuredClone(this.grassEditor.saved),tree:cleanTree(this.tree),environment:structuredClone(this.environment.options),cameras:structuredClone(this.cameras)};}
+  project(){this.cameras.modes[this.mode]=this.cameraState();return{format:'ez-environment-project',version:2,mode:this.mode,lastAuthoredMode:this.lastAuthoredMode,plant:structuredClone(this.definitions.plant),rock:structuredClone(this.definitions.rock),grassLayouts:structuredClone(this.grassEditor.saved),tree:cleanTree(this.tree),manual:structuredClone(this.garden.state),environment:structuredClone(this.environment.options),cameras:structuredClone(this.cameras)};}
   persist(){try{localStorage.setItem(STORAGE,JSON.stringify(this.project()));}catch(e){this.status(`Autosave unavailable: ${e.message}`,true);}}
-  saveProject(){try{downloadBlob(new Blob([JSON.stringify(this.project(),null,2)],{type:'application/json'}),'ez-environment-project.json');this.persist();this.status('Project saved.');}catch(e){this.status(e.message,true);}}
+  saveProject(){try{downloadBlob(new Blob([JSON.stringify(this.project())],{type:'application/json'}),'ez-environment-project.json');this.persist();this.status('Project saved.');}catch(e){this.status(e.message,true);}}
   onTreeChanged(){
     if(this._disposed)return;this.lastAuthoredMode='tree';this.syncPreview();this.refreshTreeSources?.();this.persist();clearTimeout(this.treeChangeTimer);
     this.treeChangeTimer=setTimeout(()=>awaitTextureReadiness(this.tree).then(()=>this.environment.regenerate()).then(()=>this.persist()).catch(e=>this.status(e.message,true)),180);
@@ -538,6 +567,7 @@ export class Studio {
     }catch(e){this.status(`Could not open file: ${e.message}`,true);}});input.click();
   }
   async loadProject(data){
+    if(this.garden.busy||this.historyBusy||this.exportController)throw new Error('Finish the current edit or export first.');
     if(this._loadingProject)throw new Error('A project is already loading. Please wait.');
     this._loadingProject=true;clearTimeout(this.treeChangeTimer);clearTimeout(this.debounce);this.client.cancel();
     try{return await this._loadProject(data);}finally{this._loadingProject=false;}
@@ -551,6 +581,8 @@ export class Studio {
       ? { ...data.environment, composition: 'legacy', includeAuthoredTree: true }
       : data.environment));
     const plant=createPlantDefinition(data.plant.archetype,data.plant),rock=createRockDefinition(data.rock.archetype,data.rock),cameras=validateCameras(data.version===2?data.cameras:undefined);
+    const manual=validateGarden(data.manual);
+    let transaction;
     const preparedTree=data.tree?prepareTreeProject(data.tree,this.tree):null;
     const currentIds=new Set(this.environment.options.customSpecies.map(c=>c.id));
     const registry=new Map([...this.environment.registry].filter(([id])=>!currentIds.has(id))),created=[];
@@ -560,6 +592,7 @@ export class Studio {
       // Finish every asynchronous preparation before committing the live tree.
       for (const asset of created) await prepareAssetMaterials(asset);
       if (preparedTree) await awaitTextureReadiness(preparedTree);
+      transaction=await this.garden.prepare(manual);
       if(data.version===2){
         const authored=preparedTree||this.tree;
         if(preparedTree){authored.position.copy(this.tree.position);authored.quaternion.copy(this.tree.quaternion);authored.scale.copy(this.tree.scale);authored.updateMatrixWorld(true);}
@@ -567,12 +600,13 @@ export class Studio {
         options.treeExclusions=[...options.treeExclusions.filter(s=>s.source!=='scene-tree'),...trees.map(t=>({source:'scene-tree',type:'circle',x:t.position.x,z:t.position.z,radius:Math.max(1.5,(t.growth?.trunkRadius ?? t.options.branch.radius[0])*1.3)}))];
         options.canopySources=[...options.canopySources.filter(s=>s.source!=='scene-tree'),...trees.map(t=>{const size=new THREE.Box3().setFromObject(t).getSize(new THREE.Vector3());return{source:'scene-tree',x:t.position.x,z:t.position.z,radius:Math.max(2,size.x*.5,size.z*.5),strength:.9};})];
       }
-    }catch(e){created.forEach(a=>a.dispose());if(preparedTree)disposeObject(preparedTree);throw e;}
+    }catch(e){transaction?.cancel();created.forEach(a=>a.dispose());if(preparedTree)disposeObject(preparedTree);throw e;}
     const oldRegistry=this.environment.registry,oldOptions=this.environment.options;
     const previousSuspend=this.environment.suspendSceneSources;
     this.environment.registry=registry;this.environment.options=options;this.environment.suspendSceneSources=true;
-    try{await this.environment.regenerate();}catch(e){this.environment.registry=oldRegistry;this.environment.options=oldOptions;created.forEach(a=>a.dispose());if(preparedTree)disposeObject(preparedTree);throw e;}
+    try{await this.environment.regenerate();}catch(e){this.environment.registry=oldRegistry;this.environment.options=oldOptions;transaction.cancel();created.forEach(a=>a.dispose());if(preparedTree)disposeObject(preparedTree);throw e;}
     finally{if(previousSuspend===undefined)delete this.environment.suspendSceneSources;else this.environment.suspendSceneSources=previousSuspend;}
+    this.garden.reset();transaction.commit();
     for(const id of currentIds)oldRegistry.get(id)?.dispose();
     this.definitions={plant,rock};this.lastAuthoredMode=lastAuthoredMode;this.cameras=cameras;this.history=[];this.future=[];
     this.grassEditor.saved=grassLayouts;this.grassEditor.active=false;
@@ -580,10 +614,10 @@ export class Studio {
     this.refreshTreeSources?.();
     await this.setMode(data.mode||'environment',{rememberCamera:false});this.persist();this.status(data.version===1?'Legacy workspace restored. Use Reset preset in Environment to apply Meadow defaults.':'Workspace restored.');
   }
-  update(time){if(this.viewportGroup.visible&&this.assetMode==='plant'&&this.asset){this.previewWind.update(time,this.environment.options.wind);if(this.grassEditor.editing)this.previewWind.strength.value=0;}this.grassEditor.update();}
+  update(time){this.garden.update();if(this.viewportGroup.visible&&this.assetMode==='plant'&&this.asset){this.previewWind.update(time,this.environment.options.wind);if(this.grassEditor.editing)this.previewWind.strength.value=0;}this.grassEditor.update();}
   dispose(){
     if(this._disposed)return;this._disposed=true;clearTimeout(this.debounce);clearTimeout(this.treeChangeTimer);this.exportController?.abort();this.client.dispose();this.asset?.dispose();this.asset=null;this.previewWind.dispose();
-    this.grassEditor.dispose();
+    this.garden.dispose();this.grassEditor.dispose();
     this.renderer.domElement.removeEventListener('pointerdown',this._paintHandler);this.renderer.domElement.removeEventListener('pointermove',this._brushMoveHandler);this.renderer.domElement.removeEventListener('pointerleave',this._brushLeaveHandler);window.removeEventListener('keydown',this._keyHandler);
     this.brushOutline.geometry.dispose();this.brushOutline.material.dispose();this.brushOutline.removeFromParent();const handle=document.getElementById('inspector-resize');handle.removeEventListener('pointerdown',this._resizeDown);handle.removeEventListener('pointermove',this._resizeMove);handle.removeEventListener('pointerup',this._resizeUp);handle.removeEventListener('lostpointercapture',this._resizeUp);handle.removeEventListener('keydown',this._resizeKey);
     document.getElementById('save-project').removeEventListener('click',this._saveHandler);document.getElementById('open-project').removeEventListener('click',this._openHandler);document.getElementById('fit-view').removeEventListener('click',this._fitHandler);

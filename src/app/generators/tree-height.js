@@ -60,7 +60,9 @@ export function growTree(tree, targetHeight) {
 
   // Keep natural leaf size unless a very small tree needs smaller leaf cards.
   const maximumCard = authored.leaves.size * (1 + authored.leaves.sizeVariance);
-  if (maximumCard > 0) growth.leaves.size *= Math.min(1, targetHeight / (4 * maximumCard));
+  // Frond size is the length of the central stalk, not a single leaf card.
+  if (authored.crown?.enabled && authored.crown.fronds) growth.leaves.size *= ratio;
+  else if (maximumCard > 0) growth.leaves.size *= Math.min(1, targetHeight / (4 * maximumCard));
 
   tree.options = growth;
   try {

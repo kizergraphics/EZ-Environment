@@ -2,6 +2,10 @@
 
 Open the portable EXE to enter the local studio. The application bundles its renderer and assets, and saves its local profile in `EZ Environment Data` next to the executable. Keep that folder when moving your workspace. Use Save project to create a separate portable JSON backup.
 
+## Vegetation
+
+Use **Place in environment** from the Tree or Plant library to position individual items and scatter groups. In Environment, use **Manual placement → Select** to edit one tree or a whole stroke. See the [vegetation guide](VEGETATION.md) for filtering, triangle targets, undo and export.
+
 ## Navigation
 
 Drag to orbit, wheel to zoom, right-drag to pan. Press F or Frame view to fit the current asset or environment. The toolbar switches between Tree, Plant, Rock, and Environment. Save/Open project preserve your authoring definitions and placement settings; Ctrl+S saves a project. Version 2 projects also preserve per-mode cameras, three camera bookmarks, appearance, and environment lighting. Preview LOD and undo history are not saved. See [the biome and viewport guide](BIOME_UPGRADE.md) for the resizable inspector, painting, PNG sizes, and compatibility.

@@ -1,3 +1,4 @@
+import {botany,treeRecipe,plantRecipe} from '../src/app/generators/botany.js';
 import { chromium } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import { createReadStream } from 'node:fs';
@@ -254,6 +255,11 @@ try {
   for(const [mode,expected,ids]of [['plant',10,['meadow-bush','short-meadow-grass','tall-seed-grass','clover-groundcover']],['rock',12,['low-fieldstone','glacial-erratic','river-stone-bed']]]){
     if(process.env.EZ_PORTABLE_SURFACE_ONLY==='1')break;
     await page.evaluate(mode=>window.__EZ_ENVIRONMENT__.studio.setMode(mode),mode);
+    if(mode==='plant'){
+      const options=await page.locator('select[aria-label="Plant library"] option').allTextContents();
+      assert.ok(options.length>396&&options.includes('Common Poppy'));
+      checks.plantLibrary=options.length-1;
+    }
     const selector=page.locator('#studio-panel select[aria-label="Preset"]');assert.equal(await selector.locator('option').count(),expected+1);
     assert.deepEqual(await selector.locator('optgroup').evaluateAll(groups => groups.map(group => group.label)), ['Meadow']);
     for(const id of ids){
@@ -326,6 +332,21 @@ try {
   }
   assert.deepEqual(errors, []);
   await page.screenshot({ path: path.join(output, 'portable.png') });
+  const trees=await page.locator('select[aria-label="Tree library"] option').allTextContents();
+  assert.ok(trees.length>500&&trees.includes('Italian Stone Pine'));
+  checks.treeLibrary=trees.length-1;
+  const mangrove=treeRecipe(botany.find(r=>r.name==='Red Mangrove'));
+  const poppy=plantRecipe(botany.find(r=>r.name==='Common Poppy'));
+  checks.pilot=await page.evaluate(async({mangrove,poppy})=>{
+    const s=window.__EZ_ENVIRONMENT__.studio,data=s.project();
+    data.manual={definitions:[
+      {kind:'tree',settings:{...mangrove,triangleTargets:[12000,4000,800]}},
+      {kind:'tree',settings:{...mangrove,triangleTargets:[4000,1200,300]}},
+      {kind:'plant',settings:poppy}
+    ],points:Array.from({length:21},(_,i)=>({id:i+1,group:i<10?1:i<20?11:21,asset:i===0?0:i<20?1:2,x:i*4-36,z:12,scale:1,yaw:i*.1}))};
+    await s.loadProject(data);
+    return {counts:s.garden.assets.map(a=>a.counts),points:s.garden.state.points};
+  },{mangrove,poppy});
   await writeFile(path.join(output, 'portable-progress.json'), JSON.stringify({ date: new Date().toISOString(), source, executable, executableSha256, checks, modes, errors, phase: 'first-launch-passed' }, null, 2));
   await close();
   const profile = path.join(movedDirectory, 'EZ Environment Data');
@@ -338,6 +359,36 @@ try {
   await page.waitForFunction(()=>document.getElementById('studio-status').textContent==='Workspace restored.');
   const restored=await page.evaluate(()=>{const s=window.__EZ_ENVIRONMENT__.studio;return{mode:s.mode,latest:s.lastAuthoredMode,tree:window.__EZ_ENVIRONMENT__.tree.visible};});
   assert.deepEqual(restored,{mode:'environment',latest:'tree',tree:true});
+  assert.deepEqual(await page.evaluate(()=>{const g=window.__EZ_ENVIRONMENT__.studio.garden;
+    return {counts:g.assets.map(a=>a.counts),points:g.state.points};
+  }),checks.pilot);
+  // Exercise the restored vegetation through the offline scene exporter.
+  const pilotDownloads=await browser.newBrowserCDPSession();
+  await pilotDownloads.send('Browser.setDownloadBehavior',{behavior:'allowAndName',downloadPath:output,eventsEnabled:true});
+  const pilotDownload=new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(new Error('Vegetation pack download timed out.')),180000);
+    pilotDownloads.on('Browser.downloadProgress',event=>{
+      if(event.state==='completed'){clearTimeout(timer);resolve(path.join(output,event.guid));}
+      if(event.state==='canceled'){clearTimeout(timer);reject(new Error('Vegetation pack cancelled.'));}
+    });
+  });
+  await page.locator('#studio-panel summary').filter({hasText:/^Output$/}).click();
+  await page.locator('#studio-panel select[aria-label="Texture resolution"]').selectOption('512');
+  await page.getByRole('button',{name:'Export environment pack',exact:true}).click();
+  const pilotPack=unzipSync(new Uint8Array(await readFile(await pilotDownload)));
+  await pilotDownloads.detach();
+  const unpack=name=>JSON.parse(new TextDecoder().decode(pilotPack[name]));
+  const manifest=unpack('manifest.json');
+  const byID=new Map(manifest.assets.map(a=>[a.id,a]));
+  const manual=manifest.chunks.flatMap(c=>unpack(c.file).layers.flatMap(l=>l.instances)).filter(p=>p.asset.startsWith('manual-'));
+  assert.equal(manual.length,checks.pilot.points.length);
+  for(const p of checks.pilot.points){
+    const found=manual.find(m=>m.placementId===p.id);
+    assert.equal(found.strokeId,p.group);
+    assert.deepEqual(byID.get(found.asset).lods.map(l=>l.triangles),checks.pilot.counts[p.asset]);
+  }
+  checks.restoredExport=manual.length;
+  console.log('PASS portable restored scene export',manual.length);
   if(checks.savedGrassLayouts)await checkGrassEditorRestart(page,checks.savedGrassLayouts);
   await close();
   const report = { date: new Date().toISOString(), source, copiedExecutable: executable, executableSha256, profile, checks, modes, catalog, biomes, errors, nativeExitCodes, persistence: 'Verified across restart from a moved EXE in a path containing spaces.' };
