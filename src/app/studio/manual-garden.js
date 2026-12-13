@@ -1,6 +1,8 @@
+import { withLibraryTextures } from '../generators/botany.js';
 import { cleanTreeDefinition } from './tree-project.js';
 import {
   emptyGarden,
+  validateGarden,
   definition,
   selection,
   place,
@@ -333,6 +335,24 @@ export class ManualGarden {
     );
     if (this.tool)
       panel.append(action('Done · orbit', () => this.activate(null)));
+    const updated = definitions.map(({ kind, settings }) => ({
+      kind,
+      settings: withLibraryTextures(kind, settings),
+    }));
+    if (updated.some((d, i) => d.settings !== definitions[i].settings)) {
+      const materials = section('Library textures', false);
+      materials.body.append(
+        el(
+          'p',
+          'manual-caption',
+          'Replace texture choices for all matching manual placements. Geometry, triangle targets and tints stay the same. Undo restores the previous maps.',
+        ),
+        action('Apply to all placements', () =>
+          this.apply(validateGarden({ points, definitions: updated })),
+        ),
+      );
+      panel.append(materials.element);
+    }
     const chosen = selection(this.state, this.selected, this.whole);
     if (!chosen.length) return;
     const count = selection(this.state, this.selected, true).length;

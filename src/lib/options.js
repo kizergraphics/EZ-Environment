@@ -137,6 +137,7 @@ export default class TreeOptions {
       map: null,
       normalMap: null,
       roughnessMap: null,
+      aoMap: null,
 
       // Whether to use single or double/perpendicular billboards
       billboard: Billboard.Double,

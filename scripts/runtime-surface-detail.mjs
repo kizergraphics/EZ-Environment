@@ -22,24 +22,29 @@ try {
   await page.goto(process.env.EZ_TEST_URL || 'http://127.0.0.1:5194');await page.waitForFunction(()=>window.__EZ_ENVIRONMENT__?.ready);
   const bundledTextureCount = await page.evaluate(async () => {
     const { loadPbrFamily } = await import('/materials/pbr.js');
+    const {petalSurfaces,pollenSurface}=await import('/generators/botanical-surfaces.js');
     const { LEAF_TEXTURES } = await import('/generators/leaf-textures.js');
     const { GRASS_TYPES } = await import('/generators/grass-atlases.js');
     const { applyTreeTextures, BarkType, LeafType } = await import('/textures.js');
     const { textureReadiness } = await import('/materials/readiness.js');
     const families = await Promise.all([
+      ...Object.keys(petalSurfaces).map(variant=>loadPbrFamily('petal',{variant})),
+      loadPbrFamily('pollen',{variant:pollenSurface}),
       ...LEAF_TEXTURES.map(variant => loadPbrFamily('foliage', { variant })),
       ...[...Object.keys(GRASS_TYPES), 'meadow-extended'].map(variant => loadPbrFamily('grassCards', { variant })),
       ...['stem', 'petal', 'pollen', 'wood', 'endgrain', 'stone', 'sandstone'].map(id => loadPbrFamily(id)),
       loadPbrFamily('foliage', { variant: 'fern-frond' }),
     ]);
     const leaves = Object.values(LeafType);
-    for (const [index, type] of Object.values(BarkType).entries()) {
+    const barks=Object.values(BarkType);
+    for(let index=0;index<Math.max(barks.length,leaves.length);index++){
+      const type=barks[index%barks.length];
       const options = { bark: { type, maps: {} }, leaves: { type: leaves[index % leaves.length] }, trellis: {} };
       applyTreeTextures({ options });
       const { map, normalMap, roughnessMap } = options.leaves;
-      families.push(options.bark.maps, { map, normalMap, roughnessMap });
+      families.push(options.bark.maps, { map, normalMap, roughnessMap,aoMap:options.leaves.aoMap });
     }
-    const textures = [...new Set(families.flatMap(Object.values))];
+    const textures = [...new Set(families.flatMap(Object.values).filter(Boolean))];
     await Promise.all(textures.map(textureReadiness));
     for (const texture of textures) {
       const image = texture.image;

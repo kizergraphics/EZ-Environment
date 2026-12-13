@@ -3,7 +3,7 @@ import { registerTextureReadiness, textureReadiness } from './readiness.js';
 
 const loader = new THREE.TextureLoader();
 const shared = new Map();
-const slots = ['map', 'normalMap', 'roughnessMap'];
+const slots = ['map', 'normalMap', 'roughnessMap','aoMap'];
 
 export function companionMaps(colorPath, base = colorPath.slice(0, colorPath.lastIndexOf('.'))) {
   return [colorPath, `${base}-normal.png`, `${base}-roughness.png`];
@@ -15,8 +15,8 @@ export function getSurfaceMaps(name, paths, {
   if (cache.has(name)) return cache.get(name);
 
   const maps = {};
-  for (const [index, slot] of slots.entries()) {
-    const path = paths[index];
+  for (const [index, path] of paths.entries()) {
+    const slot=slots[index];
     let resolve, reject;
     const ready = new Promise((yes, no) => { resolve = yes; reject = no; });
     const texture = loader.load(path, resolve, undefined, () => {

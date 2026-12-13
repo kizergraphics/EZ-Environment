@@ -1,3 +1,4 @@
+import {barkSurfaces,petalSurfaces,pollenSurface,botanicalPaths} from '../generators/botanical-surfaces.js';
 import * as THREE from 'three';
 import { loadGrassCardSurface, loadLeafSurface, loadPlantDetail } from './plant-surface.js';
 import { companionMaps, loadSurfaceMaps } from './surface-maps.js';
@@ -11,7 +12,10 @@ function abort(signal){if(signal?.aborted)throw signal.reason||new DOMException(
 export async function loadPbrFamily(id,{signal,variant}={}) {
   abort(signal);
   let maps;
-  if (id === 'grassCards') maps = await loadGrassCardSurface(variant);
+  if ((id==='bark'&&Object.hasOwn(barkSurfaces,variant))||
+      (id==='petal'&&Object.hasOwn(petalSurfaces,variant))||
+      (id==='pollen'&&variant===pollenSurface)) maps=await loadSurfaceMaps(variant,botanicalPaths(variant));
+  else if (id === 'grassCards') maps = await loadGrassCardSurface(variant);
   else if (id === 'wood' || id === 'endgrain') maps = await loadWoodMaps(id);
   else if (id === 'foliage') maps = await loadLeafSurface(variant);
   else if (['stem', 'petal', 'pollen'].includes(id)) maps = await loadPlantDetail(id);

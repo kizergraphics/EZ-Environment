@@ -387,6 +387,14 @@ try {
     assert.equal(found.strokeId,p.group);
     assert.deepEqual(byID.get(found.asset).lods.map(l=>l.triangles),checks.pilot.counts[p.asset]);
   }
+  const { assertBotanicalGLB } = await import('./assert-botanical-glb.mjs');
+  checks.botanicalLODs=0;
+  for (const id of new Set(manual.map(p=>p.asset))) {
+    for (const lod of byID.get(id).lods) {
+      assertBotanicalGLB(pilotPack[lod.file]);
+      checks.botanicalLODs++;
+    }
+  }
   checks.restoredExport=manual.length;
   console.log('PASS portable restored scene export',manual.length);
   if(checks.savedGrassLayouts)await checkGrassEditorRestart(page,checks.savedGrassLayouts);

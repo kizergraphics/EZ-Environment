@@ -139,6 +139,7 @@ Generated builds, release artifacts, local profiles, screenshots, prompts, logs,
 - [Release notes](docs/RELEASE_NOTES.md) — delivered features and verification history.
 - [Desktop build and security](docs/desktop.md) — packaging, offline resources, and runtime boundaries.
 - [Unity importer](unity/README.md) — importing exported packs into Unity.
+- [Botanical textures](docs/BOTANICAL_TEXTURES.md) — 60 shared sets for the expanded library and instructions for updating older scenes.
 - [Material sources](src/app/materials/README.md) — texture provenance and material notes.
 - [Roadmap](ROADMAP.md) and [changelog](CHANGELOG.md) — project direction and version history.
 - [Security policy](SECURITY.md) — private vulnerability reporting.

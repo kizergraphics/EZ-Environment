@@ -1,3 +1,4 @@
+import {bladeSurfaces,botanicalPaths} from './botanical-surfaces.js';
 const entries = [
   ['legacy-broad', 'Classic broad leaf', '/textures/plants/leaf-surface-v1.png', ['oval','serrated'], null, 1, .65],
   ['legacy-palmate', 'Classic palmate leaf', '/textures/plants/leaf-surface-palmate-v1.png', ['lobed','heart','trifoliate'], null, 1, .65],
@@ -16,6 +17,7 @@ const entries = [
   ['generic-shrub-v1', 'Generic shrub', '/textures/plants/shrubs/generic-shrub-v1.png', ['lobed'], '#587939', 4, .45],
   ['generic-bush-v1', 'Generic bush', '/textures/plants/shrubs/generic-bush-v1.png', ['serrated'], '#758c46', 4, .48],
   ['dry-shrub-v1', 'Dry shrub', '/textures/plants/shrubs/dry-shrub-v1.png', ['lobed'], '#8e8b64', 4, .58],
+  ...Object.entries(bladeSurfaces).map(([id,[name,designs]])=>[id,name,botanicalPaths(id)[0],designs,'#9caf93',1,.5]),
 ];
 
 export const LEAF_TEXTURE_REGISTRY = Object.freeze(Object.fromEntries(entries.map(([id,name,path,compatibleDesigns,baselineTint,atlasCells,normalStrength]) => [id,Object.freeze({id,name,path,compatibleDesigns:Object.freeze(compatibleDesigns),baselineTint,atlasCells,normalStrength})])));

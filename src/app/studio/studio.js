@@ -1,5 +1,6 @@
+import {barkSurfaces,petalSurfaces,bladeSurfaces} from '../generators/botanical-surfaces.js';
 import {speciesPicker} from './species-picker.js';
-import {plantRecipe} from '../generators/botany.js';
+import {plantRecipe,withLibraryTextures} from '../generators/botany.js';
 import {ManualGarden} from './manual-garden.js';
 import {validateGarden} from './placement-data.js';
 import * as THREE from 'three';
@@ -317,7 +318,7 @@ export class Studio {
         const textures=leafTexturesForDesign(d.leafDesign);
         form.body.append(select('Leaf texture',textures.map(texture=>[texture.id,texture.name]),d.leafTexture,v=>{this.change('leafTexture',v);this.renderPanel();}));
         const texture=leafTextureInfo(d.leafTexture),preview=el('div','leaf-texture-preview');
-        const image=el('img');image.src=texture.path;image.alt=`${texture.name} texture preview`;preview.append(image,el('span','',texture.atlasCells>1?'Four stable leaf variations':'Classic single surface'));form.body.append(preview);
+        const image=el('img');image.src=texture.path;image.alt=`${texture.name} texture preview`;preview.append(image,el('span','',texture.atlasCells>1?'Four stable leaf variations':Object.hasOwn(bladeSurfaces,texture.id)?texture.name:'Classic single surface'));form.body.append(preview);
       }
     }else{
       add('depth','Depth · m',.01,50,.05);if(!['slab','outcrop'].includes(d.archetype)){for(const k of ['roundness','angularity','asymmetry','flattening','displacement'])add(k,title(k),0,1,.05);add('frequency','Surface frequency',.1,10,.1);}
@@ -327,8 +328,12 @@ export class Studio {
     }
     this.grassEditor.render(body,{el,action,select,field,section,title});
     const surface=section('Surface');body.append(surface.element);
+    if(mode==='plant'&&withLibraryTextures(mode,d)!==d)surface.body.append(action('Apply library textures',async()=>{
+      this.remember();this.definitions.plant=withLibraryTextures('plant',d);this.renderPanel();await this.generate();
+    }));
     for(const key of mode==='plant'?['stemColor','leafColor',...(d.flowering||d.seedHeads?['flowerColor']:[])]:['color'])surface.body.append(field(key==='stemColor'&&d.stemMaterial==='bark'&&d.archetype!=='deadwood'?'Bark tint':title(key),d[key],0,0,0,v=>this.change(key,v),'color'));
-    if(mode==='plant'&&d.stemMaterial==='bark'&&d.archetype!=='deadwood')surface.body.append(select('Bark design',PLANT_BARK_TYPES.map(value=>[value,value.replace('Bark','Bark ')]),d.barkType,v=>this.change('barkType',v)));
+    if(mode==='plant'&&d.stemMaterial==='bark'&&d.archetype!=='deadwood')surface.body.append(select('Bark design',PLANT_BARK_TYPES.map(value=>[value,barkSurfaces[value]??value.replace('Bark','Bark ')]),d.barkType,v=>{this.change('barkType',v);this.renderPanel();}));
+    if(mode==='plant'&&d.flowering&&d.petalMaterial==='petal')surface.body.append(select('Petal texture',[['','Classic'],...Object.entries(petalSurfaces)],d.petalTexture??'',v=>{this.change('petalTexture',v||undefined);this.renderPanel();}));
     if(mode==='rock'){
       for(const [key,label]of [['strata','Strata'],['weatheringAmount','Moss / lichen coverage']])surface.body.append(field(label,d[key]??0,0,1,.05,v=>this.change(key,v)));
       surface.body.append(field('Weathering color',d.weatheringColor??'#657443',0,0,0,v=>this.change('weatheringColor',v),'color'));

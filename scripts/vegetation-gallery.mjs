@@ -2,7 +2,9 @@ import { preview } from 'vite';
 import { chromium } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
-const dir = 'artifacts/vegetation/';
+const dir = process.env.EZ_BOTANICAL
+  ? 'artifacts/botanical/'
+  : 'artifacts/vegetation/';
 await mkdir(dir, { recursive: true });
 const server = await preview({
   configFile: false,
@@ -29,7 +31,7 @@ try {
         'Western Sword Fern',
         'White Moth Orchid',
         'Jade Plant',
-        'Common Box',
+        process.env.EZ_BOTANICAL ? 'Satsuki Azalea' : 'Common Box',
       ]
     : [
         'Red Mangrove',
@@ -39,8 +41,9 @@ try {
         'African Baobab',
         'Japanese Maple',
         'Italian Cypress',
-        'Blue Spruce',
-        'Weeping Willow',
+        ...(process.env.EZ_BOTANICAL
+          ? ['Jacaranda', 'Cherry Bloom']
+          : ['Blue Spruce', 'Weeping Willow']),
       ];
   await page.evaluate((plants) => {
     window.gallery = document.createElement('canvas');
@@ -70,7 +73,7 @@ try {
         } = window.__EZ_ENVIRONMENT__;
         const ctx = gallery.getContext('2d');
         if (
-          i < 7 &&
+          !['Common Box', 'Blue Spruce', 'Weeping Willow'].includes(name) &&
           (plants ? s.definitions.plant.species : tree.options.species) !== name
         )
           throw new Error(name + ' failed to open');
@@ -94,8 +97,8 @@ try {
           const distance = camera.position.distanceTo(controls.target);
           camera.position.copy(controls.target);
           camera.position.x += distance * 0.12;
-          camera.position.y += distance * 0.035;
-          camera.position.z += distance * 0.75;
+          camera.position.y += distance * (plants ? 0.52 : 0.035);
+          camera.position.z += distance * (plants ? 0.78 : 0.75);
           controls.update();
           const hidden = environment.children.filter(
             (o) =>

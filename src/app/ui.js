@@ -1,5 +1,5 @@
 import {speciesPicker} from './studio/species-picker.js';
-import {treeRecipe} from './generators/botany.js';
+import {treeRecipe,withLibraryTextures} from './generators/botany.js';
 import * as THREE from 'three';
 import { exportGLB, downloadBlob } from './export/exporters.js';
 import { createExportSnapshot } from './export/snapshot.js';
@@ -701,6 +701,16 @@ export function setupUI(tree, environment, renderer, scene, camera, orbitControl
     window.__EZ_ENVIRONMENT__?.studio.fit();
   }, tree.options.species || initialPreset);
   presetsSection.add(library);
+  const libraryMaterials=createButton('Apply library textures','swatch',()=>{
+    onChange(withLibraryTextures('tree',cleanTreeDefinition(tree)));
+    refreshAllControls();
+  });
+  presetsSection.add(libraryMaterials);
+  const showLibraryMaterials=()=>{
+    libraryMaterials.element.style.display=withLibraryTextures('tree',tree.options)===tree.options?'none':'';
+  };
+  controls.push({update:showLibraryMaterials});
+  showLibraryMaterials();
   presetsSection.add(createButton('Place in environment','plus',()=> {
     const studio=window.__EZ_ENVIRONMENT__?.studio;
     studio?.startPlacing('tree').catch(e=>studio.status(e.message,true));
@@ -797,7 +807,7 @@ export function setupUI(tree, environment, renderer, scene, camera, orbitControl
 
   const barkTypeSelect = createSelect('Type', BarkType, tree.options.bark.type, (val) => {
     tree.options.bark.type = val;
-    onChange();
+    onChange();showLibraryMaterials();
   });
   barkSection.add(barkTypeSelect);
   controls.push({ control: barkTypeSelect, update: () => barkTypeSelect.setValue(tree.options.bark.type) });
@@ -1002,7 +1012,7 @@ export function setupUI(tree, environment, renderer, scene, camera, orbitControl
 
   const leafTypeSelect = createSelect('Type', LeafType, tree.options.leaves.type, (val) => {
     tree.options.leaves.type = val;
-    onChange();
+    onChange();showLibraryMaterials();
   });
   leavesSection.add(leafTypeSelect);
   controls.push({ control: leafTypeSelect, update: () => leafTypeSelect.setValue(tree.options.leaves.type) });

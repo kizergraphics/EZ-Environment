@@ -1,3 +1,4 @@
+import {bladeSurfaces,botanicalPaths} from '../generators/botanical-surfaces.js';
 import { ClampToEdgeWrapping, RepeatWrapping } from 'three';
 import { LEAF_TEXTURE_REGISTRY, leafTextureInfo, legacyLeafTexture } from '../generators/leaf-textures.js';
 import { grassAtlas } from '../generators/grass-atlases.js';
@@ -12,6 +13,7 @@ export function loadPlantDetail(id) {
 }
 
 export function loadLeafSurface(id = 'legacy-broad') {
+  if(Object.hasOwn(bladeSurfaces,id))return loadSurfaceMaps(id,botanicalPaths(id));
   if (id === 'fern-frond') {
     return loadSurfaceMaps('Fern frond', companionMaps('/textures/biomes/foliage/fern-frond.png'), {
       wrap: ClampToEdgeWrapping,

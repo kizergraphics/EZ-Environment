@@ -5,11 +5,14 @@ import { writeFile, mkdir, readFile } from 'node:fs/promises';
 import { unzipSync } from 'three/addons/libs/fflate.module.js';
 
 const drag = !!process.env.EZ_DRAG;
-const dir = drag
-  ? 'artifacts/vegetation/drag/'
-  : process.env.EZ_SMALL_PACK
-    ? 'artifacts/vegetation/unity/'
-    : 'artifacts/vegetation/';
+import { assertBotanicalGLB } from './assert-botanical-glb.mjs';
+const dir = process.env.EZ_BOTANICAL
+  ? 'artifacts/botanical/'
+  : drag
+    ? 'artifacts/vegetation/drag/'
+    : process.env.EZ_SMALL_PACK
+      ? 'artifacts/vegetation/unity/'
+      : 'artifacts/vegetation/';
 await mkdir(dir, { recursive: true });
 const server = await preview({
   configFile: false,
@@ -293,9 +296,9 @@ try {
   for (const asset of assets)
     for (const lod of asset.lods) {
       const glb = Buffer.from(files[lod.file]);
-      const node = JSON.parse(
-        glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)),
-      );
+      const node = assertBotanicalGLB(glb);
+      if (node.materials.length === 2)
+        assert.ok(node.materials.some((m) => m.alphaMode === 'MASK'));
       const count = node.nodes
         .filter((n) => n.mesh !== undefined)
         .reduce(

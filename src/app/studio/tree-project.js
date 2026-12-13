@@ -7,7 +7,7 @@ import { growTree, validateTreeHeight } from '../generators/tree-height.js';
 
 export function cleanTreeDefinition(tree) {
   const o=tree.options;
-  return JSON.parse(JSON.stringify({...o,targetHeight:tree.targetHeight,triangleTargets:tree.triangleTargets,bark:{...o.bark,maps:undefined},leaves:{...o.leaves,map:undefined,normalMap:undefined,roughnessMap:undefined},trellis:{...o.trellis,maps:undefined,endMaps:undefined}}));
+  return JSON.parse(JSON.stringify({...o,targetHeight:tree.targetHeight,triangleTargets:tree.triangleTargets,bark:{...o.bark,maps:undefined},leaves:{...o.leaves,map:undefined,aoMap:undefined,normalMap:undefined,roughnessMap:undefined},trellis:{...o.trellis,maps:undefined,endMaps:undefined}}));
 }
 
 export function prepareTreeProject(input,currentTree) {

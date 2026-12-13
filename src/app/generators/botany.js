@@ -1,8 +1,42 @@
+import {
+  bladeSurfaces,
+  treeSurfaces,
+  plantSurfaces,
+} from './botanical-surfaces.js';
 import { TreeOptions, TreePreset } from 'ez-environment';
 import { PLANT_PRESETS, createPlantDefinition } from './plants.js';
 import records from './botany.json' with { type: 'json' };
 
 export const botany = records;
+const byName = new Map(
+  records.filter((row) => !row.native).map((row) => [row.name, row]),
+);
+
+// Projects explicitly store their materials. Only switch older or customized
+// assets when the author asks, without reapplying a preset's geometry or seed.
+export function withLibraryTextures(kind, settings) {
+  const row = byName.get(settings.species);
+  if (!row || (row.kind === 'tree') !== (kind === 'tree')) return settings;
+  if (kind === 'tree') {
+    const { leaf, bark } = treeSurfaces(row);
+    if (settings.bark.type === bark && settings.leaves.type === leaf)
+      return settings;
+    return {
+      ...settings,
+      bark: { ...settings.bark, type: bark },
+      leaves: { ...settings.leaves, type: leaf },
+    };
+  }
+  const maps = plantSurfaces(row, settings.leafDesign);
+  if (!bladeSurfaces[maps.leafTexture]?.[1].includes(settings.leafDesign)) {
+    maps.leafTexture = Object.keys(bladeSurfaces).find((id) =>
+      bladeSurfaces[id][1].includes(settings.leafDesign),
+    );
+  }
+  if (Object.entries(maps).every(([k, v]) => settings[k] === v))
+    return settings;
+  return { ...settings, ...maps };
+}
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const integer = (value, min, max) => Math.round(clamp(value, min, max));
 const tint = (hex) =>
@@ -10,7 +44,7 @@ const tint = (hex) =>
     hex
       .slice(1)
       .match(/../g)
-      .map((s) => Math.round(128 + parseInt(s, 16) * 0.49).toString(16))
+      .map((s) => Math.round(175 + parseInt(s, 16) * 0.31).toString(16))
       .join(''),
     16,
   );
@@ -36,47 +70,7 @@ export function treeRecipe(row) {
         : conifer
           ? [1, 0.87, 0.64, 0.38, 0.09]
           : [0.7, 1, 0.94, 0.76, 0.37]);
-  const isFloral = row.type === 'Flowering';
-  const leaf = frond
-    ? shape === 'fan'
-      ? 'fan-palm'
-      : 'weeping-willow'
-    : shape === 'maple'
-      ? 'sugar-maple'
-      : shape === 'oak'
-        ? 'oak'
-        : /Birch/.test(name)
-          ? 'paper-birch'
-          : conifer
-            ? /Spruce/.test(name)
-              ? 'blue-spruce'
-              : /Cedar/.test(name)
-                ? 'lebanon-cedar'
-                : 'pine'
-            : shape === 'lance'
-              ? 'weeping-willow'
-              : shape === 'compound'
-                ? 'ash'
-                : shape === 'round'
-                  ? 'aspen'
-                  : 'oak';
-  const bark = frond
-    ? 'fan-palm'
-    : /Birch/.test(name)
-      ? 'paper-birch'
-      : ({
-          plate: 'Bark008',
-          box: 'Bark013',
-          ribbon: 'Bark004',
-          paper: 'paper-birch',
-          smooth: 'Bark002',
-          scaly: 'Bark015',
-          fibrous: 'coast-redwood',
-          furrowed: 'Bark006',
-          fine: 'Bark001',
-          ringed: 'fan-palm',
-          spotted: 'Bark007',
-        }[row.barkType] ?? 'Bark003');
+  const { leaf, bark, tint: leafTint } = treeSurfaces(row);
   const t = new TreeOptions();
   const stem =
     umbrella || mangrove ? 1 : (row.stem ?? (conifer || frond ? 1 : 0.76));
@@ -97,7 +91,11 @@ export function treeRecipe(row) {
               : 0.8,
       roots: mangrove ? 11 : 0,
       swelling: baobab ? 0.83 : Math.max(0, row.flare - 0.7) * 0.3,
-      fronds: frond ? (shape === 'fan' || shape === 'palmate' ? 2 : 1) : 0,
+      fronds: frond
+        ? shape === 'fan' || shape === 'palmate' || shape === 'pleated'
+          ? 2
+          : 1
+        : 0,
       droop: row.droop,
       arch: row.arch ?? 0.08,
       ...Object.fromEntries(widths.map((v, i) => ['w' + i, clamp(v, 0.03, 2)])),
@@ -151,7 +149,7 @@ export function treeRecipe(row) {
     },
     leaves: {
       type: leaf,
-      tint: tint(isFloral ? row.tips : row.leaf),
+      tint: tint(leafTint),
       billboard: frond ? 'single' : 'double',
       start: frond ? 0.95 : umbrella ? 0.45 : 0.14,
       size: frond
@@ -238,6 +236,7 @@ export function plantRecipe(row) {
             ? row.height * (row.spread || 0.5) * 2
             : row.spread || 0.6;
   return createPlantDefinition(archetype, {
+    ...plantSurfaces(row, leafDesign),
     species: name,
     botanicalKind: kind,
     habit: form || '',

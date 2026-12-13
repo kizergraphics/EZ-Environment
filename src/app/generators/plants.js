@@ -1,3 +1,4 @@
+import {barkSurfaces,petalSurfaces,pollenSurface} from './botanical-surfaces.js';
 import {botanicalForm} from './botanical-forms.js';
 import * as THREE from 'three';
 import { EXTRA_PLANT_FORMS, EXTRA_PLANT_DEFAULTS, buildPlantForm } from './plant-forms.js';
@@ -8,7 +9,7 @@ import { validateTriangleTargets } from './triangle-targets.js';
 /** Original botanical meshes with serializable PBR material descriptors. No DOM, renderer, or source assets required. */
 export const PLANT_ARCHETYPES = Object.freeze(['shrub', 'bush', 'sapling', 'fern', 'weed', 'groundCover', 'flower', ...EXTRA_PLANT_FORMS]);
 export const LEAF_DESIGNS = Object.freeze(['oval', 'serrated', 'lobed', 'heart', 'lanceolate', 'trifoliate', 'fernPinna', 'coniferNeedle', 'cushionScale', 'grassBlade', 'succulent']);
-export const PLANT_BARK_TYPES = Object.freeze(['Bark001', 'Bark002', 'Bark003', 'Bark004', 'Bark006', 'Bark007', 'Bark008', 'Bark012', 'Bark013', 'Bark014', 'Bark015']);
+export const PLANT_BARK_TYPES = Object.freeze(['Bark001', 'Bark002', 'Bark003', 'Bark004', 'Bark006', 'Bark007', 'Bark008', 'Bark012', 'Bark013', 'Bark014', 'Bark015', ...Object.keys(barkSurfaces)]);
 export { GRASS_CARD_LAYOUTS, GRASS_CARD_ATLASES, LEAF_TEXTURES };
 const TAU = Math.PI * 2;
 const GOLDEN_ANGLE = 2.399963229728653;
@@ -67,6 +68,7 @@ export function createPlantDefinition(archetype = 'shrub', overrides = {}) {
   const leafTextureDefinition=leafTextureInfo(leafTexture);
   if(!leafTextureDefinition.compatibleDesigns.includes(leafDesign))throw new TypeError(`Leaf texture ${leafTexture} is not compatible with ${leafDesign} leaves.`);
   if (!PLANT_BARK_TYPES.includes(d.barkType)) throw new TypeError(`Unknown plant barkType: ${d.barkType}`);
+  if(d.petalTexture!==undefined && !Object.hasOwn(petalSurfaces,d.petalTexture))throw new TypeError('Unknown petal texture.');
   const result = {
     version: 1, seed: numeric(d.seed, 'seed', -2147483648, 4294967295, true) >>> 0, archetype,
     height: numeric(d.height, 'height', .05, d.botanicalKind==='bamboo'?32:8), width: numeric(d.width, 'width', .05, 8),
@@ -489,6 +491,8 @@ export function generatePlant(definition = createPlantDefinition(), { quality = 
   for (const [key, material] of Object.entries(materials)) material.userData = {
     pbrFamily: { stems:deadwood?'wood':d.stemMaterial, ends:'endgrain', leaves:d.leafMaterial, petals:d.petalMaterial, centers:'pollen' }[key],
     ...key === 'stems' && !deadwood && d.stemMaterial === 'bark' ? { pbrVariant: d.barkType } : {},
+    ...(key==='petals'&&d.petalMaterial==='petal'&&d.petalTexture?{pbrVariant:d.petalTexture}:{}),
+    ...(key==='centers'&&d.petalTexture?{pbrVariant:pollenSurface}:{}),
     ...key === 'leaves' && d.leafMaterial === 'foliage' ? {
       // Keep pbrVariant as the historic silhouette/design identifier for saved
       // assets and integrations. pbrLeafTexture selects the new species surface.

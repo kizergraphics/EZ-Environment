@@ -905,7 +905,7 @@ function treeDefinition(tree) {
     triangleTargets: tree.triangleTargets,
     bark: { ...source.bark, maps: undefined },
     trellis: { ...source.trellis, maps: undefined, endMaps: undefined },
-    leaves: { ...source.leaves, map: undefined, normalMap: undefined, roughnessMap: undefined },
+    leaves: { ...source.leaves, map: undefined, aoMap: undefined, normalMap: undefined, roughnessMap: undefined },
   });
   let hash = 2166136261;
   for (const character of stableTreeData(definition))

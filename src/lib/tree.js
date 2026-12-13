@@ -946,6 +946,7 @@ export class Tree extends THREE.Group {
       map: this.options.leaves.map ?? null,
       normalMap: this.options.leaves.normalMap ?? null,
       roughnessMap: this.options.leaves.roughnessMap ?? null,
+      aoMap: this.options.leaves.aoMap ?? null,
       color: new THREE.Color(this.options.leaves.tint),
       side: THREE.DoubleSide,
       alphaTest: this.options.leaves.alphaTest,

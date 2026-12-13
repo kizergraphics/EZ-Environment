@@ -1,3 +1,4 @@
+import {barkSurfaces,crownSurfaces,botanicalPaths} from './generators/botanical-surfaces.js';
 import { TreePreset } from 'ez-environment';
 import { companionMaps, getSurfaceMaps } from './materials/surface-maps.js';
 import { getWoodMaps } from './materials/wood-surface.js';
@@ -12,6 +13,7 @@ const speciesSurfaces = {
   'Lebanon Cedar': 'lebanon-cedar',
   'Fan Palm': 'fan-palm',
 };
+const menu = surfaces=>Object.fromEntries(Object.entries(surfaces).map(([id,name])=>['Botanical · '+name,id]));
 const speciesIds = new Set(Object.values(speciesSurfaces));
 
 // The numbered bark presets resolve to the original ambientCG material sets.
@@ -28,6 +30,7 @@ export const BarkType = {
   Bark014: 'Bark014',
   Bark015: 'Bark015',
   ...speciesSurfaces,
+  ...menu(barkSurfaces),
 };
 const barkIds = new Set(Object.values(BarkType));
 
@@ -37,6 +40,7 @@ export const LeafType = {
   Oak: 'oak',
   Pine: 'pine',
   ...speciesSurfaces,
+  ...menu(crownSurfaces),
 };
 
 // Bush 1-3 remain public TreePreset entries for library/backward compatibility,
@@ -54,11 +58,12 @@ export function getBarkMaps(type) {
   const paths = speciesIds.has(type)
     ? [`${species}/bark-color.jpg`, `${species}/bark-normal.png`, `${species}/bark-roughness.jpg`]
     : ['_Color.jpg', '_NormalGL.jpg', '_Roughness.jpg'].map(suffix => base + suffix);
-  const { map, normalMap, roughnessMap } = getSurfaceMaps(type, paths);
-  return { color: map, normal: normalMap, roughness: roughnessMap };
+  const { map, normalMap, roughnessMap,aoMap } = getSurfaceMaps(type, Object.hasOwn(barkSurfaces,type)?botanicalPaths(type):paths);
+  return { color: map, ao:aoMap??null, normal: normalMap, roughness: roughnessMap };
 }
 
 function getLeafMaps(type) {
+  if(Object.hasOwn(crownSurfaces,type))return getSurfaceMaps(type,botanicalPaths(type),{premultiplyAlpha:true});
   const base = `/textures/trees/${type}`;
   const paths = speciesIds.has(type)
     ? [`${base}/leaf-color.png`, `${base}/leaf-normal.png`, `${base}/leaf-roughness.jpg`]
@@ -80,10 +85,11 @@ export function applyTreeTextures(tree) {
   const barkMaps = getBarkMaps(tree.options.bark.type);
   if (barkMaps) {
     tree.options.bark.maps.color = barkMaps.color;
+    tree.options.bark.maps.ao = barkMaps.ao;
     tree.options.bark.maps.normal = barkMaps.normal;
     tree.options.bark.maps.roughness = barkMaps.roughness;
   }
-  Object.assign(tree.options.leaves, getLeafMaps(tree.options.leaves.type));
+  Object.assign(tree.options.leaves, {aoMap:null},getLeafMaps(tree.options.leaves.type));
   tree.options.trellis.maps = getWoodMaps('wood');
   tree.options.trellis.endMaps = getWoodMaps('endgrain');
 }
