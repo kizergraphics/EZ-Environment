@@ -59,7 +59,12 @@
     "vite-plugin-dts": "^5.1.2"
   },
   "overrides": {
-    "minimatch@>=7 <11.0.1": "^11.0.1"
+    "@electron/asar@3": "4.3.4",
+    "minimatch@>=7 <11.0.10": "^11.0.10",
+    "tar@7": "8.1.8",
+    "temp@0.9.4": {
+      "rimraf": "6.1.5"
+    }
   },
   "peerDependencies": {
     "three": ">=0.167"
