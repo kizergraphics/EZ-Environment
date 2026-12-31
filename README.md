@@ -1,87 +1,32 @@
 # EZ Environment
 
-## Project origin
+Build procedural trees, plants and rocks, arrange them on rolling terrain, and export the scene to a game engine. EZ Environment runs offline and saves editable projects as JSON.
 
-> **EZ Environment is based on [EZ-Tree](https://github.com/dgreenheck/ez-tree) by [Daniel Greenheck](https://github.com/dgreenheck).**
->
-> EZ-Tree is the MIT-licensed procedural tree generator at the heart of this project. EZ Environment keeps that foundation and expands it into a standalone authoring studio for trees, plants, rocks, terrain, and complete environments. The original copyright and license notice are preserved in [LICENSE](LICENSE). Thank you to Daniel for making the original project available.
+**[Download for Windows x64](https://github.com/kizergraphics/EZ-Environment/releases/latest)** · [User guide](docs/USER_GUIDE.md) · [Unity importer](unity/README.md) · [Run from source](#run-from-source)
 
-[![Release v1.2.0](https://img.shields.io/badge/release-v1.2.0-b8d89f)](https://github.com/kizergraphics/EZ-Environment/releases/latest)
-[![Windows](https://img.shields.io/badge/platform-Windows%20x64-4b7447)](https://github.com/kizergraphics/EZ-Environment/releases/latest)
-[![CI](https://github.com/kizergraphics/EZ-Environment/actions/workflows/ci.yml/badge.svg)](https://github.com/kizergraphics/EZ-Environment/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-b8d89f)](LICENSE)
+## Development preview
 
-Create game-ready natural assets without leaving your desktop. EZ Environment is a local, offline-first procedural authoring studio for shaping individual assets, composing seeded Meadow scenes, and exporting reusable PBR content for real-time projects.
+These vegetation tools are in development. Neither the v1.2.0 Windows download nor the public `main` branch includes them yet.
 
-<p align="center">
-  <a href="https://github.com/kizergraphics/EZ-Environment/releases/latest"><strong>Download the latest portable Windows build</strong></a>
-  ·
-  <a href="docs/USER_GUIDE.md">Read the user guide</a>
-  ·
-  <a href="unity/README.md">Unity import guide</a>
-</p>
+| Red mangrove in the tree editor | Common poppy in Plant Studio |
+| --- | --- |
+| ![A red mangrove with exposed roots and the genus search field set to Rhizophora](docs/images/tree.jpg) | ![Common poppy with red petals and editable flower height and branching controls](docs/images/poppy.jpg) |
 
-<p align="center">
-  <img src="https://github.com/kizergraphics/EZ-Environment/releases/download/v1.2.0/ez-environment-meadow.png" alt="EZ Environment Meadow scene" width="100%">
-</p>
+- **Search 514 tree and 420 plant presets** by name, genus or habitat. Shape the crown, arch the branches, or adjust exposed roots and fronds.
+- **Paint a grove** with the Scatter brush or place individual trees and plants. Change the Meadow seed and the plants you placed stay at the same map coordinates, following the new ground height.
+- **Set triangle limits for three levels of detail (LODs)** on one tree or an entire brush stroke. For example, give a grove a shared budget, then raise the limit on a foreground tree. Each limit covers the whole tree, including foliage and roots.
+- **Choose from 60 shared botanical texture sets** for bark, foliage, leaves and flowers. Each set includes color, normal, roughness and ambient occlusion maps. Existing projects keep their textures until you choose to update them.
 
-## What you can make
+Compare all three levels of detail in the [tree gallery](docs/images/gallery.jpg) and [plant gallery](docs/images/plants.jpg), or [see the triangle counts for a ten-tree selection](docs/images/budgets.jpg).
 
-- **Procedural trees** — start from ash, aspen, oak, pine, bush, and trellis presets, then shape the trunk, branches, leaves, bark, wind, and level of detail.
-- **Plants and ground cover** — author shrubs, saplings, ferns, weeds, flowers, grasses, cacti, succulents, cushions, young conifers, and deadwood with 10 starting presets in the Meadow catalog.
-- **Rocks and formations** — create pebbles, fieldstones, boulders, slabs, clusters, and connected outcrops from 12 starting presets with editable silhouettes and surface treatments.
-- **Meadow environments** — compose seeded grassland scenes with deterministic terrain, vegetation, stones, lighting, fog, wind, and density controls.
+## Get started with the Windows release
 
-Everything is seed-driven, so a useful result can be reproduced, adjusted, saved as a project, or regenerated as a variation.
+1. Download the file ending in `-Portable.exe` from [GitHub Releases](https://github.com/kizergraphics/EZ-Environment/releases/latest) and open it in a writable folder. The v1.2.0 executable is unsigned, so Windows may show an unknown-publisher warning.
+2. Start in **Tree**, **Plant** or **Rock**. Choose a preset and seed, then adjust the shape and materials. Changing tree height regrows the branches from the seed while keeping leaf proportions intact.
+3. Open **Environment** to compose a Meadow scene. Adjust the terrain, lighting, fog and wind. Paint density and exclusion masks to control where vegetation grows.
+4. Choose **Save project** for a portable JSON file. If you move the executable, take the adjacent `EZ Environment Data` folder with it to keep your local workspace and preferences.
 
-## Highlights
-
-- Four focused workspaces: **Tree**, **Plant**, **Rock**, and **Environment**.
-- Naturalistic and Photorealistic appearance modes with Low, Medium, and High preview quality.
-- Real PBR bark across every stem-bearing plant archetype, with 11 selectable bark designs and tint controls.
-- Color, normal, and roughness textures applied consistently across every exported LOD.
-- Biome-aware placement with slope, elevation, moisture, canopy, spacing, patchiness, tilt, and burial controls.
-- Paintable density and exclusion masks, plus grayscale density-map import.
-- Full project save/load, local workspace recovery, camera bookmarks, undo/redo, clean view, and PNG capture up to 4K.
-- Portable Windows packaging with no installer, account, cloud service, or Internet connection required.
-
-## A studio for assets and worlds
-
-| Tree editor | Plant Studio | Rock Studio |
-|---|---|---|
-| <img src="https://github.com/kizergraphics/EZ-Environment/releases/download/v1.2.0/ez-environment-tree-editor.png" alt="Procedural tree editor" width="100%"> | <img src="https://github.com/kizergraphics/EZ-Environment/releases/download/v1.2.0/ez-environment-plant-studio.png" alt="Plant Studio showing a generated shrub" width="100%"> | <img src="https://github.com/kizergraphics/EZ-Environment/releases/download/v1.2.0/ez-environment-rock-studio.png" alt="Rock Studio showing a generated fieldstone" width="100%"> |
-
-The individual studios share the same live 3D workspace. Move between asset design and environment composition without exporting intermediate files, and preview the latest authored asset directly in the Meadow scene before committing to an export.
-
-## Meadow environment
-
-Meadow is the environment preset. Adjust the seed, terrain height and wavelength, scatter layers, lighting, fog, and wind. **Reset preset** restores Meadow settings. Older projects keep their authored assets and use rolling hills and Meadow species in place of retired biome-specific settings.
-
-## Materials and detail
-
-| Photorealistic meadow preview | Fern authoring | Bark close-up |
-|---|---|---|
-| <img src="https://github.com/kizergraphics/EZ-Environment/releases/download/v1.2.0/ez-environment-meadow-photorealistic.png" alt="Photorealistic meadow preview with authored tree" width="100%"> | <img src="https://github.com/kizergraphics/EZ-Environment/releases/download/v1.2.0/ez-environment-fern-studio.png" alt="Fern being authored in Plant Studio" width="100%"> | <img src="https://github.com/kizergraphics/EZ-Environment/releases/download/v1.2.0/ez-environment-bark-closeup.png" alt="Close-up of textured plant stems and leaves" width="100%"> |
-
-Surface choices are part of the regenerable asset definition. The same material intent is carried into the full-detail mesh and each lower-detail export.
-
-## Download and run
-
-1. Download `EZ-Environment-1.2.0-Portable.exe` from the **[latest release](https://github.com/kizergraphics/EZ-Environment/releases/latest)**.
-2. Place it in a writable folder and open it. There is no installer.
-3. Keep the generated `EZ Environment Data` folder beside the executable if you move the app; it contains the local workspace and preferences.
-4. Use **Save project** to create portable JSON backups wherever you choose.
-
-The executable is currently unsigned, so Windows may display an unknown-publisher warning. EZ Environment does not add an updater, startup service, or remote connection, and it does not require Node.js, Unity, or an Internet connection to run.
-
-## Authoring workflow
-
-1. Choose a preset or form in the Tree, Plant, or Rock studio.
-2. Set a seed and tune shape, structure, surface, and LOD controls while orbiting the live preview.
-3. Add authored assets to Environment and compose a Meadow scene with procedural or painted placement.
-4. Save the project, capture a PNG, export an individual GLB, or build an asset/environment pack.
-
-Projects preserve authoring definitions, placement, painted masks, appearance, lighting, and per-mode cameras. Older project files are migrated when opened.
+The portable app runs without an installer, account, Node.js or Unity. [Release notes](https://github.com/kizergraphics/EZ-Environment/releases/latest) cover the latest Windows build.
 
 ## Export options
 
@@ -108,13 +53,14 @@ See the [complete Unity import guide](unity/README.md) for render-pipeline notes
 
 ## Run from source
 
-Requirements: a current Node.js release supported by the pinned dependencies and npm.
+Install Git LFS, Node.js 24 and npm before cloning. Git LFS downloads the texture files.
 
 ```bash
 git clone https://github.com/kizergraphics/EZ-Environment.git
 cd EZ-Environment
-npm install
-npm run app
+npm ci
+npm run build:lib
+npm run dev
 ```
 
 Useful commands:
@@ -129,8 +75,6 @@ Useful commands:
 | `npm run desktop:pack` | Create the portable Windows x64 executable |
 | `node --test tests/*.test.js` | Run the core test suite |
 | `npm run test:desktop` | Run desktop security tests |
-
-Generated builds, release artifacts, local profiles, screenshots, prompts, logs, and test evidence are intentionally excluded from source control. Packaged executables are distributed only through GitHub Releases.
 
 ## Documentation
 
@@ -151,5 +95,3 @@ Exports contain static geometry and standard material fallbacks. A receiving eng
 ## Credits and license
 
 EZ Environment is released under the [MIT License](LICENSE). Its tree-generation core originates from [Daniel Greenheck's EZ-Tree](https://github.com/dgreenheck/ez-tree), also released under MIT. Bundled third-party code and asset notices are included with the desktop application and in the relevant source directories.
-
-If your goal is the original focused Three.js tree generator, presets, examples, or upstream package documentation, visit **[dgreenheck/ez-tree](https://github.com/dgreenheck/ez-tree)**.
