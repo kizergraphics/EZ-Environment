@@ -2,13 +2,13 @@
 
 Build procedural trees, plants and rocks, arrange them on rolling terrain, and export the scene to a game engine. EZ Environment runs offline and saves editable projects as JSON.
 
-**[Download for Windows x64](https://github.com/kizergraphics/EZ-Environment/releases/latest)** · [User guide](docs/USER_GUIDE.md) · [Unity importer](unity/README.md) · [Run from source](#run-from-source)
+**[Download v1.3.0 for Windows x64](https://github.com/kizergraphics/EZ-Environment/releases/download/v1.3.0/EZ-Environment-1.3.0-Portable.exe)** · [User guide](docs/USER_GUIDE.md) · [Unity importer](unity/README.md) · [Run from source](#run-from-source)
 
-## Development preview
+## What's new in v1.3.0
 
-These vegetation tools are in development. Neither the v1.2.0 Windows download nor the public `main` branch includes them yet.
+Search the vegetation library, paint a group of plants, then set the detail budget for each tree before exporting.
 
-| Red mangrove in the tree editor | Common poppy in Plant Studio |
+| Find a red mangrove by genus | Shape a common poppy in Plant Studio |
 | --- | --- |
 | ![A red mangrove with exposed roots and the genus search field set to Rhizophora](docs/images/tree.jpg) | ![Common poppy with red petals and editable flower height and branching controls](docs/images/poppy.jpg) |
 
@@ -17,13 +17,19 @@ These vegetation tools are in development. Neither the v1.2.0 Windows download n
 - **Set triangle limits for three levels of detail (LODs)** on one tree or an entire brush stroke. For example, give a grove a shared budget, then raise the limit on a foreground tree. Each limit covers the whole tree, including foliage and roots.
 - **Choose from 60 shared botanical texture sets** for bark, foliage, leaves and flowers. Each set includes color, normal, roughness and ambient occlusion maps. Existing projects keep their textures until you choose to update them.
 
-Compare all three levels of detail in the [tree gallery](docs/images/gallery.jpg) and [plant gallery](docs/images/plants.jpg), or [see the triangle counts for a ten-tree selection](docs/images/budgets.jpg).
+### Compare levels of detail
+
+| Trees from mangroves to cherry blossoms | Plants from poppies to azaleas |
+| --- | --- |
+| [![Nine trees shown at LOD 0, 1 and 2](docs/images/gallery.jpg)](docs/images/gallery.jpg) | [![Nine plants shown at LOD 0, 1 and 2](docs/images/plants.jpg)](docs/images/plants.jpg) |
+
+[See the triangle counts for a ten-tree selection](docs/images/budgets.jpg) · [Learn how to paint and edit groups](docs/VEGETATION.md) · [Update textures in an older project](docs/BOTANICAL_TEXTURES.md)
 
 ## Get started with the Windows release
 
-1. Download the file ending in `-Portable.exe` from [GitHub Releases](https://github.com/kizergraphics/EZ-Environment/releases/latest) and open it in a writable folder. The v1.2.0 executable is unsigned, so Windows may show an unknown-publisher warning.
+1. Download [EZ-Environment-1.3.0-Portable.exe](https://github.com/kizergraphics/EZ-Environment/releases/download/v1.3.0/EZ-Environment-1.3.0-Portable.exe) and open it in a writable folder. The v1.3.0 executable is unsigned, so Windows may show an unknown-publisher warning.
 2. Start in **Tree**, **Plant** or **Rock**. Choose a preset and seed, then adjust the shape and materials. Changing tree height regrows the branches from the seed while keeping leaf proportions intact.
-3. Open **Environment** to compose a Meadow scene. Adjust the terrain, lighting, fog and wind. Paint density and exclusion masks to control where vegetation grows.
+3. Choose **Place in environment** in Tree or Plant, then click to place one copy or drag with **Scatter**. Press Esc to orbit the Meadow scene. Adjust the terrain, lighting, fog and wind. Paint density and exclusion masks to control where vegetation grows.
 4. Choose **Save project** for a portable JSON file. If you move the executable, take the adjacent `EZ Environment Data` folder with it to keep your local workspace and preferences.
 
 The portable app runs without an installer, account, Node.js or Unity. [Release notes](https://github.com/kizergraphics/EZ-Environment/releases/latest) cover the latest Windows build.
@@ -79,7 +85,7 @@ Useful commands:
 ## Documentation
 
 - [User guide](docs/USER_GUIDE.md) — navigation, authoring, environments, saves, exports, portability, and practical limits.
-- [Release notes](docs/RELEASE_NOTES.md) — delivered features and verification history.
+- [Release notes](https://github.com/kizergraphics/EZ-Environment/releases/tag/v1.3.0) — Windows download and upgrade instructions.
 - [Desktop build and security](docs/desktop.md) — packaging, offline resources, and runtime boundaries.
 - [Unity importer](unity/README.md) — importing exported packs into Unity.
 - [Material sources](src/app/materials/README.md) — texture provenance and material notes.
